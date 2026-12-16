@@ -1,0 +1,3 @@
+No syntax errors detected in daily_planner/api/index.php
+No syntax errors detected in daily_planner/api/install.php
+No syntax errors detected in daily_planner/api/lib.php
