@@ -51,6 +51,17 @@ jobs:
             (cd build/web-cpanel && zip -qr ../ramadan-cpanel.zip .)
             unzip -l build/ramadan-cpanel.zip > ci-logs/7-zip-contents.txt
           fi
+          # ডেইলি প্ল্যানার (batscompany.com/dailyplanner/)
+          run 8-daily-pub-get bash -c "cd daily_planner && flutter pub get"
+          run 9-daily-analyze bash -c "cd daily_planner && flutter analyze --no-fatal-infos"
+          run 10-daily-test bash -c "cd daily_planner && flutter test --reporter expanded"
+          for f in daily_planner/api/*.php; do php -l "$f"; done > ci-logs/11-daily-php-lint.txt 2>&1 && echo "PASS 11-daily-php-lint" >> ci-logs/summary.txt || { echo "FAIL 11-daily-php-lint" >> ci-logs/summary.txt; status=1; }
+          run 12-daily-build bash -c "cd daily_planner && flutter build web --release --base-href /dailyplanner/ --output ../build/web-daily"
+          if [ -d build/web-daily ]; then
+            cp daily_planner/web/.htaccess build/web-daily/.htaccess
+            mkdir -p build/web-daily/api
+            cp daily_planner/api/index.php daily_planner/api/lib.php daily_planner/api/install.php daily_planner/api/.htaccess build/web-daily/api/
+          fi
           echo "commit ${GITHUB_SHA}" >> ci-logs/summary.txt
           cat ci-logs/summary.txt
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -88,6 +99,16 @@ jobs:
           git add -A
           git commit -q -m "cPanel build ${GITHUB_SHA}"
           git push -f origin HEAD:cpanel-build
+
+      - name: Publish daily planner build to branch cpanel-daily
+        shell: bash
+        run: |
+          rm -rf /tmp/dpwt && git worktree add --orphan -b cpanel-daily-tmp /tmp/dpwt
+          cp -a build/web-daily/. /tmp/dpwt/
+          cd /tmp/dpwt
+          git add -A
+          git commit -q -m "Daily planner cPanel build ${GITHUB_SHA}"
+          git push -f origin HEAD:cpanel-daily
 
       # cPanel এ হাতে আপলোডের জন্য zip: Releases > cpanel-latest
       - name: Publish cPanel zip (release cpanel-latest)
