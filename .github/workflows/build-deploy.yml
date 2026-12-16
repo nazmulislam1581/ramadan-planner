@@ -77,6 +77,18 @@ jobs:
         with:
           path: build/web
 
+      # cPanel Git Version Control এর জন্য: বিল্ড করা অ্যাপ + api/ ব্রাঞ্চ cpanel-build এ
+      # (cPanel > Git Version Control > Manage > Pull or Deploy > Update from Remote)
+      - name: Publish build to branch cpanel-build
+        shell: bash
+        run: |
+          rm -rf /tmp/cpwt && git worktree add --orphan -b cpanel-build-tmp /tmp/cpwt
+          cp -a build/web-cpanel/. /tmp/cpwt/
+          cd /tmp/cpwt
+          git add -A
+          git commit -q -m "cPanel build ${GITHUB_SHA}"
+          git push -f origin HEAD:cpanel-build
+
       # cPanel এ হাতে আপলোডের জন্য zip: Releases > cpanel-latest
       - name: Publish cPanel zip (release cpanel-latest)
         env:
