@@ -93,22 +93,13 @@ jobs:
       - name: Publish build to branch cpanel-build
         shell: bash
         run: |
-          rm -rf /tmp/cpwt && git worktree add --orphan -b cpanel-build-tmp /tmp/cpwt
-          cp -a build/web-cpanel/. /tmp/cpwt/
-          cd /tmp/cpwt
-          git add -A
-          git commit -q -m "cPanel build ${GITHUB_SHA}"
-          git push -f origin HEAD:cpanel-build
+          # আগের কমিটের উপরেই নতুন কমিট (force push নয়), যাতে cPanel এ "Update from Remote" কাজ করে
+          ./.github/publish-branch.sh cpanel-build build/web-cpanel "cPanel build ${GITHUB_SHA}"
 
       - name: Publish daily planner build to branch cpanel-daily
         shell: bash
         run: |
-          rm -rf /tmp/dpwt && git worktree add --orphan -b cpanel-daily-tmp /tmp/dpwt
-          cp -a build/web-daily/. /tmp/dpwt/
-          cd /tmp/dpwt
-          git add -A
-          git commit -q -m "Daily planner cPanel build ${GITHUB_SHA}"
-          git push -f origin HEAD:cpanel-daily
+          ./.github/publish-branch.sh cpanel-daily build/web-daily "Daily planner cPanel build ${GITHUB_SHA}"
 
       # cPanel এ হাতে আপলোডের জন্য zip: Releases > cpanel-latest
       - name: Publish cPanel zip (release cpanel-latest)
