@@ -7,10 +7,8 @@ on:
 
 permissions:
   contents: write
-
-env:
-  # অ্যাপটি যে ঠিকানায় চলবে: naaj.com.bd/ramadan/ -> "/ramadan/"
-  BASE_HREF: ${{ vars.BASE_HREF || '/ramadan/' }}
+  pages: write
+  id-token: write
 
 jobs:
   build:
@@ -41,7 +39,8 @@ jobs:
           run 1-pub-get flutter pub get
           run 2-analyze flutter analyze --no-fatal-infos
           run 3-test flutter test --reporter expanded
-          run 4-build-web flutter build web --release --base-href "$BASE_HREF"
+          # GitHub Pages: https://<user>.github.io/<repo>/
+          run 4-build-web flutter build web --release --base-href "/${{ github.event.repository.name }}/"
           echo "commit ${GITHUB_SHA}" >> ci-logs/summary.txt
           cat ci-logs/summary.txt
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -63,17 +62,17 @@ jobs:
         if: steps.checks.outputs.status != '0'
         run: exit 1
 
-      # হাতে আপলোড করতে চাইলে: Actions > এই run > Artifacts > "ramadan-web" ডাউনলোড করুন,
-      # তারপর cPanel File Manager দিয়ে public_html/ramadan ফোল্ডারে আনজিপ করুন।
-      - name: Upload web build (zip)
-        uses: actions/upload-artifact@v4
+      - name: Upload GitHub Pages site
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: ramadan-web
           path: build/web
-          include-hidden-files: true
 
-      # অটোমেটিক আপলোড: repo Settings > Secrets and variables > Actions এ
-      # FTP_SERVER, FTP_USERNAME, FTP_PASSWORD secret বসালে চালু হবে।
+      # ঐচ্ছিক: cPanel (যেমন naaj.com.bd/ramadan) এ পাঠাতে চাইলে repo Settings > Secrets এ
+      # FTP_SERVER, FTP_USERNAME, FTP_PASSWORD বসান। তখন /ramadan/ ঠিকানার জন্য আলাদা বিল্ড হয়ে FTP তে যাবে।
+      - name: Build for cPanel
+        if: env.HAS_FTP == 'true'
+        run: flutter build web --release --base-href "${{ vars.BASE_HREF || '/ramadan/' }}" --output build/web-cpanel
+
       - name: Deploy to cPanel via FTP
         if: env.HAS_FTP == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -82,5 +81,19 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
-          local-dir: build/web/
+          local-dir: build/web-cpanel/
           server-dir: ${{ vars.FTP_SERVER_DIR || 'public_html/ramadan/' }}
+
+  # GitHub Pages এ প্রকাশ: https://nazmulislam1581.github.io/ramadan-planner/
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

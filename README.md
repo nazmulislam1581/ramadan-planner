@@ -20,7 +20,13 @@
 5. **Project settings > Your apps > Web (`</>`)** এ গিয়ে একটা web app রেজিস্টার করুন। যে `firebaseConfig` দেখাবে, তার মানগুলো [`lib/firebase_options.dart`](lib/firebase_options.dart) ফাইলে বসান।
 6. **Authentication > Settings > Authorized domains** এ **`naaj.com.bd`** যোগ করুন। এটা না করলে সাইটে লগইন কাজ করবে না।
 
-## ২. naaj.com.bd/ramadan এ চালু করা (cPanel)
+## ২. অনলাইনে চালু করা
+
+### GitHub Pages (চালু আছে)
+`main` ব্রাঞ্চে push করলেই অ্যাপ বিল্ড হয়ে প্রকাশ হয়: <https://nazmulislam1581.github.io/ramadan-planner/>
+(একবারের সেটআপ: repo Settings > Pages > Source = **GitHub Actions**। Firebase এর Authorized domains এ `nazmulislam1581.github.io` যোগ করা আছে।)
+
+### ঐচ্ছিক: naaj.com.bd/ramadan এ চালু করা (cPanel)
 
 `main` ব্রাঞ্চে কোড push করলেই GitHub Actions নিজে থেকে অ্যাপ বিল্ড ও টেস্ট করে। অ্যাপটা `/ramadan/` ঠিকানার জন্য বিল্ড হয়।
 
