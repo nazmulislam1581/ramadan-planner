@@ -9,12 +9,12 @@ import 'package:firebase_core/firebase_core.dart';
 
 class DefaultFirebaseOptions {
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_API_KEY',
-    appId: 'REPLACE_WITH_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_SENDER_ID',
-    projectId: 'REPLACE_WITH_PROJECT_ID',
-    authDomain: 'REPLACE_WITH_PROJECT_ID.firebaseapp.com',
-    storageBucket: 'REPLACE_WITH_PROJECT_ID.firebasestorage.app',
+    apiKey: 'AIzaSyC1OiI9hYfeKVLVTQuDc-VyWPsHsW1N7RA',
+    appId: '1:1002089639513:web:930a560a0a273234ed0b48',
+    messagingSenderId: '1002089639513',
+    projectId: 'ramadan-planner-7a37d',
+    authDomain: 'ramadan-planner-7a37d.firebaseapp.com',
+    storageBucket: 'ramadan-planner-7a37d.firebasestorage.app',
   );
 
   static FirebaseOptions get currentPlatform => web;
