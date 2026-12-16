@@ -36,6 +36,9 @@ const moodNames = ['', 'খুব খারাপ', 'খারাপ', 'মো�
 const defaultHabits = ['ব্যায়াম / হাঁটা', 'বই পড়া', 'নতুন কিছু শেখা', 'স্ক্রিন টাইম কম রাখা'];
 
 bool _b(Object? v) => v == true;
+
+/// Map হলে সেটাই, না হলে খালি Map (সার্ভার খালি {} কে [] করে ফেরত দিতে পারে)।
+Map<dynamic, dynamic> _mp(Object? v) => v is Map ? v : const {};
 int _i(Object? v) => v is num ? v.toInt() : 0;
 String _s(Object? v) => v is String ? v : '';
 List<bool> _bl(Object? v, int n) {
@@ -106,17 +109,17 @@ class DayEntry {
   factory DayEntry.empty() => DayEntry.fromMap(null);
 
   factory DayEntry.fromMap(Map<String, dynamic>? m) {
-    final s = (m?['salat'] as Map?) ?? const {};
-    final nafl = (m?['nafl'] as Map?) ?? const {};
-    final q = (m?['quran'] as Map?) ?? const {};
-    final sch = (m?['schedule'] as Map?) ?? const {};
-    final hab = (m?['habits'] as Map?) ?? const {};
+    final s = _mp(m?['salat']);
+    final nafl = _mp(m?['nafl']);
+    final q = _mp(m?['quran']);
+    final sch = _mp(m?['schedule']);
+    final hab = _mp(m?['habits']);
     final top = m?['top3'] is List ? m!['top3'] as List : const [];
     final todos = m?['todos'] is List ? m!['todos'] as List : const [];
     return DayEntry(
       salat: {
         for (final p in prayers)
-          p: {for (final k in salatKinds) k: _b((s[p] as Map?)?[k])},
+          p: {for (final k in salatKinds) k: _b(_mp(s[p])[k])},
       },
       tahajjud: _b(nafl['tahajjud']),
       witr: _b(nafl['witr']),

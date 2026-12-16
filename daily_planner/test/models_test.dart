@@ -34,6 +34,21 @@ void main() {
     expect(back.percentFor(habits, 8), closeTo(10 / 19, 1e-9));
   });
 
+  test('empty maps that come back from the server as lists are accepted', () {
+    final e = DayEntry.fromMap({
+      'salat': {'fajr': []},
+      'habits': [],
+      'schedule': [],
+      'nafl': [],
+      'quran': [],
+      'top3': [],
+      'todos': [],
+    });
+    expect(e.habits, isEmpty);
+    expect(e.schedule['fajr'], '');
+    expect(e.fardCount, 0);
+  });
+
   test('copy is independent', () {
     final e = DayEntry.empty();
     final c = e.copy();
