@@ -187,24 +187,65 @@ Object? _deepCopy(Object? v) {
   return v;
 }
 
+/// নামাজের সময়ের জন্য জায়গা: বিভাগীয় শহর (নাম, অক্ষাংশ, দ্রাঘিমাংশ)।
+const places = <String, (String, double, double)>{
+  'dhaka': ('ঢাকা', 23.8103, 90.4125),
+  'chattogram': ('চট্টগ্রাম', 22.3569, 91.7832),
+  'sylhet': ('সিলেট', 24.8949, 91.8687),
+  'rajshahi': ('রাজশাহী', 24.3745, 88.6042),
+  'khulna': ('খুলনা', 22.8456, 89.5403),
+  'barishal': ('বরিশাল', 22.7010, 90.3535),
+  'rangpur': ('রংপুর', 25.7439, 89.2752),
+  'mymensingh': ('ময়মনসিংহ', 24.7471, 90.4203),
+};
+
 /// ইউজারের নিজস্ব সেটিংস।
 class Settings {
   final List<String> habits;
   int waterGoal;
-  int hijriAdjust;
 
-  Settings({required this.habits, required this.waterGoal, required this.hijriAdjust});
+  /// হিজরি তারিখ কত দিন সরাতে হবে (বাংলাদেশে সাধারণত সৌদি আরবের এক দিন পরে মাস শুরু হয়, তাই -১)।
+  int hijriOffset;
+
+  /// places এর একটি key, অথবা 'gps' (ব্রাউজার থেকে নেওয়া অবস্থান)।
+  String place;
+  double gpsLat, gpsLng;
+
+  Settings({
+    required this.habits,
+    required this.waterGoal,
+    required this.hijriOffset,
+    required this.place,
+    required this.gpsLat,
+    required this.gpsLng,
+  });
 
   factory Settings.fromMap(Map<String, dynamic>? m) {
     final h = m?['habits'];
+    double d(Object? v) => v is num ? v.toDouble() : 0;
+    final place = m?['place'];
     return Settings(
       habits: h is List ? [for (final x in h) if (x is String && x.trim().isNotEmpty) x] : List.of(defaultHabits),
       waterGoal: m == null || m['waterGoal'] is! num ? 8 : (m['waterGoal'] as num).toInt().clamp(0, 20),
-      hijriAdjust: m == null || m['hijriAdjust'] is! num ? -2 : (m['hijriAdjust'] as num).toInt().clamp(-3, 3),
+      hijriOffset: m == null || m['hijriOffset'] is! num ? -1 : (m['hijriOffset'] as num).toInt().clamp(-3, 3),
+      place: place is String && (place == 'gps' || places.containsKey(place)) ? place : 'dhaka',
+      gpsLat: d(m?['gpsLat']).clamp(-90, 90).toDouble(),
+      gpsLng: d(m?['gpsLng']).clamp(-180, 180).toDouble(),
     );
   }
 
-  Map<String, dynamic> toMap() => {'habits': habits, 'waterGoal': waterGoal, 'hijriAdjust': hijriAdjust};
+  Map<String, dynamic> toMap() => {
+        'habits': habits,
+        'waterGoal': waterGoal,
+        'hijriOffset': hijriOffset,
+        'place': place,
+        'gpsLat': gpsLat,
+        'gpsLng': gpsLng,
+      };
+
+  String get placeName => place == 'gps' ? 'আমার অবস্থান' : places[place]!.$1;
+  double get lat => place == 'gps' ? gpsLat : places[place]!.$2;
+  double get lng => place == 'gps' ? gpsLng : places[place]!.$3;
 }
 
 /// কয়েক দিনের হিসাব (অগ্রগতি পাতার জন্য)।

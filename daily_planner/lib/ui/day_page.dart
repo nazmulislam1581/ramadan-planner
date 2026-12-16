@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../content.dart';
 import '../dates.dart';
 import '../models.dart';
+import '../prayer.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -29,10 +32,40 @@ class _DayPageState extends State<DayPage> {
     },
   );
 
+  PrayerDay? _prayer;
+  Object? _prayerError;
+  ((int, int, int), bool)? _hijri;
+  Timer? _clock;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadPrayer();
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _isToday) setState(() {});
+    });
+  }
+
+  @override
+  void didUpdateWidget(DayPage old) {
+    super.didUpdateWidget(old);
+    final a = old.settings, b = widget.settings;
+    if (a.lat != b.lat || a.lng != b.lng || a.hijriOffset != b.hijriOffset) _loadPrayer();
+  }
+
+  Future<void> _loadPrayer() async {
+    final s = widget.settings;
+    setState(() => _prayerError = null);
+    PrayerApi.hijriDate(widget.date, s.hijriOffset).then((h) {
+      if (mounted) setState(() => _hijri = h);
+    });
+    try {
+      final p = await PrayerApi.day(widget.date, s);
+      if (mounted) setState(() => _prayer = p);
+    } catch (e) {
+      if (mounted) setState(() => _prayerError = e);
+    }
   }
 
   Future<void> _load() async {
@@ -47,6 +80,7 @@ class _DayPageState extends State<DayPage> {
 
   @override
   void dispose() {
+    _clock?.cancel();
     _saver.dispose();
     super.dispose();
   }
@@ -150,6 +184,8 @@ class _DayPageState extends State<DayPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _header(e, s),
             gap,
+            _prayerCard(s),
+            gap,
             pair(_top3(e), _schedule(e)),
             gap,
             _salat(e),
@@ -231,7 +267,7 @@ class _DayPageState extends State<DayPage> {
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 6, children: [
               _chip(bnBangla(d), Colors.white, kGreen),
-              _chip('${bnHijri(d, adjust: s.hijriAdjust)} (আনুমানিক)', kGoldLight, kBrown),
+              _chip(_hijriText(d, s), kGoldLight, kBrown),
             ]),
           ]),
         ),
@@ -250,6 +286,144 @@ class _DayPageState extends State<DayPage> {
       ]),
     );
   }
+
+  String _hijriText(DateTime d, Settings s) {
+    final h = _hijri;
+    if (h == null) return '${bnHijri(d, adjust: s.hijriOffset)} (আনুমানিক)';
+    final (y, m, day) = h.$1;
+    return '${bn(day)} ${hijriMonths[m - 1]} ${bn(y)} হিজরি${h.$2 ? '' : ' (আনুমানিক)'}';
+  }
+
+  // ---------- নামাজের সময় ----------
+
+  Widget _prayerCard(Settings s) {
+    final p = _prayer;
+    Widget body;
+    if (p == null) {
+      body = _prayerError == null
+          ? const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()))
+          : Column(children: [
+              const Text('নামাজের সময় আনা যায়নি। ইন্টারনেট সংযোগ দেখুন।', textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              FilledButton.tonal(onPressed: _loadPrayer, child: const Text('আবার চেষ্টা করুন')),
+            ]);
+    } else {
+      final now = DateTime.now();
+      final today = _isToday;
+      final cur = today ? p.currentWaqt(now) : null;
+      final next = today ? p.next(now) : null;
+      final forb = today ? p.forbiddenAt(now) : null;
+      final t = p.times;
+      String end(String k) => switch (k) {
+            'fajr' => bnTime(t['sunrise']!.subtract(const Duration(minutes: 1))),
+            'dhuhr' => bnTime(t['asr']!.subtract(const Duration(minutes: 1))),
+            'asr' => bnTime(t['sunset']!.subtract(const Duration(minutes: 1))),
+            'maghrib' => bnTime(t['isha']!.subtract(const Duration(minutes: 1))),
+            'isha' => 'ফজরের আগ পর্যন্ত',
+            _ => '',
+          };
+      final wide = MediaQuery.sizeOf(context).width >= 760;
+      final timesCol = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final k in waqtKeys)
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: cur == k ? kTint : null,
+              borderRadius: BorderRadius.circular(8),
+              border: cur == k ? Border.all(color: kGreen2) : null,
+            ),
+            child: Row(children: [
+              SizedBox(
+                width: 78,
+                child: Text(waqtNames[k]!,
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: k == 'sunrise' ? kMuted : kInk)),
+              ),
+              Expanded(
+                child: Text(k == 'sunrise' ? bnTime(t[k]!) : '${bnTime(t[k]!)}  –  ${end(k)}',
+                    style: TextStyle(fontSize: 14.5, color: k == 'sunrise' ? kMuted : kInk)),
+              ),
+              if (cur == k)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: kGreen2, borderRadius: BorderRadius.circular(99)),
+                  child: const Text('এখন', style: TextStyle(color: Colors.white, fontSize: 12)),
+                ),
+            ]),
+          ),
+      ]);
+      final forbCol = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('নফল নামাজের নিষিদ্ধ সময় (আনুমানিক)',
+            style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFB3261E), fontSize: 14.5)),
+        const SizedBox(height: 6),
+        for (final f in p.forbidden)
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: forb?.label == f.label ? const Color(0xFFFDECEA) : const Color(0xFFFFF8F6),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: forb?.label == f.label ? const Color(0xFFB3261E) : const Color(0xFFF2D4CF)),
+            ),
+            child: Row(children: [
+              const Icon(Icons.block, size: 16, color: Color(0xFFB3261E)),
+              const SizedBox(width: 6),
+              Expanded(child: Text(f.label, style: const TextStyle(fontSize: 14))),
+              Text('${bnTime(f.from)} – ${bnTime(f.to)}', style: const TextStyle(fontSize: 13.5)),
+            ]),
+          ),
+        const SizedBox(height: 6),
+        const Text('এছাড়া ফজরের ফরজের পর সূর্যোদয় পর্যন্ত এবং আসরের ফরজের পর সূর্যাস্ত পর্যন্ত নফল নামাজ পড়া নিষেধ (সহিহ মুসলিম ৮২৭)।',
+            style: TextStyle(fontSize: 12.5, color: kMuted)),
+      ]);
+      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (forb != null)
+          _banner(Icons.warning_amber, 'এখন নিষিদ্ধ সময়: ${forb.label} (${bnTime(forb.to)} পর্যন্ত)', const Color(0xFFFDECEA), const Color(0xFFB3261E))
+        else if (next != null)
+          _banner(Icons.alarm, 'পরের ওয়াক্ত: ${waqtNames[next.$1]} ${bnTime(next.$2)} (${_left(next.$2.difference(now))} বাকি)', kGoldLight, kBrown),
+        if (forb != null || next != null) const SizedBox(height: 8),
+        if (wide)
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: timesCol),
+              const SizedBox(width: 14),
+              Expanded(child: forbCol),
+            ]),
+          )
+        else ...[
+          timesCol,
+          const SizedBox(height: 12),
+          forbCol,
+        ],
+      ]);
+    }
+    return SectionCard(
+      title: 'নামাজের সময়',
+      icon: Icons.access_time,
+      trailing: Text(s.placeName, style: const TextStyle(color: Colors.white, fontSize: 14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        body,
+        const SizedBox(height: 8),
+        const Text('সূত্র: AlAdhan API (করাচি পদ্ধতি, হানাফি আসর), ইসলামিক ফাউন্ডেশনের সময়সূচির সাথে মেলানো। জায়গা বদলাতে সেটিংসে যান।',
+            style: TextStyle(fontSize: 12, color: kMuted)),
+      ]),
+    );
+  }
+
+  String _left(Duration d) {
+    final h = d.inHours, m = d.inMinutes % 60;
+    return h > 0 ? '${bn(h)} ঘণ্টা ${bn(m)} মিনিট' : '${bn(m < 1 ? 1 : m)} মিনিট';
+  }
+
+  Widget _banner(IconData icon, String text, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+        child: Row(children: [
+          Icon(icon, color: fg, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14.5))),
+        ]),
+      );
 
   Widget _chip(String t, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),

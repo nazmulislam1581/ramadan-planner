@@ -47,11 +47,17 @@ void main() {
     final s = Settings.fromMap(null);
     expect(s.habits, defaultHabits);
     expect(s.waterGoal, 8);
-    expect(s.hijriAdjust, -2);
-    final t = Settings.fromMap({'habits': <String>[], 'waterGoal': 50, 'hijriAdjust': -9});
+    expect(s.hijriOffset, -1);
+    expect(s.place, 'dhaka');
+    expect(s.lat, closeTo(23.81, 0.01));
+    final t = Settings.fromMap({'habits': <String>[], 'waterGoal': 50, 'hijriOffset': -9, 'place': 'nowhere'});
     expect(t.habits, isEmpty);
     expect(t.waterGoal, 20);
-    expect(t.hijriAdjust, -3);
+    expect(t.hijriOffset, -3);
+    expect(t.place, 'dhaka');
+    final g = Settings.fromMap({'place': 'gps', 'gpsLat': 22.5, 'gpsLng': 91.0});
+    expect(g.placeName, 'আমার অবস্থান');
+    expect(g.lat, 22.5);
   });
 
   test('summary counts days and fard streak', () {
@@ -81,3 +87,4 @@ void main() {
     expect(isoDate(DateTime(2026, 1, 5)), '2026-01-05');
   });
 }
+

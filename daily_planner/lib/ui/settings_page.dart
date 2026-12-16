@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../dates.dart';
+import '../location.dart';
 import '../models.dart';
+import '../prayer.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -19,6 +21,8 @@ class _SettingsPageState extends State<SettingsPage> {
   late Settings _s = Settings.fromMap(Db.settings.value!.toMap());
   SaveState _save = SaveState.idle;
   bool _busy = false;
+  bool _locating = false;
+  String? _hijriPreview;
   late final AutoSaver _saver = AutoSaver(
     save: () => Db.saveSettings(_s),
     onState: (st) {
@@ -37,6 +41,35 @@ class _SettingsPageState extends State<SettingsPage> {
   void _change(VoidCallback f) {
     setState(f);
     _saver.schedule();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _previewHijri();
+  }
+
+  Future<void> _previewHijri() async {
+    final (h, api) = await PrayerApi.hijriDate(DateTime.now(), _s.hijriOffset);
+    final (y, m, d) = h;
+    if (mounted) setState(() => _hijriPreview = '${bn(d)} ${hijriMonths[m - 1]} ${bn(y)} হিজরি${api ? '' : ' (আনুমানিক)'}');
+  }
+
+  Future<void> _useGps() async {
+    setState(() => _locating = true);
+    try {
+      final (lat, lng) = await currentPosition();
+      _change(() {
+        _s.place = 'gps';
+        _s.gpsLat = double.parse(lat.toStringAsFixed(4));
+        _s.gpsLng = double.parse(lng.toStringAsFixed(4));
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('আপনার অবস্থান অনুযায়ী নামাজের সময় দেখানো হবে।')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
   }
 
   void _addHabit() {
@@ -63,7 +96,6 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final p = Auth.instance.profile;
-    final today = DateTime.now();
     return Scaffold(
       appBar: AppBar(title: const Text('সেটিংস'), actions: [SaveChip(_save)]),
       body: SingleChildScrollView(
@@ -134,6 +166,42 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 12),
               SectionCard(
+                title: 'নামাজের সময়ের জায়গা',
+                icon: Icons.place_outlined,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(_s.place),
+                    initialValue: _s.place,
+                    decoration: const InputDecoration(labelText: 'শহর / বিভাগ'),
+                    items: [
+                      for (final e in places.entries) DropdownMenuItem(value: e.key, child: Text(e.value.$1)),
+                      if (_s.place == 'gps') const DropdownMenuItem(value: 'gps', child: Text('আমার অবস্থান')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) _change(() => _s.place = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _locating ? null : _useGps,
+                      icon: _locating
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.my_location),
+                      label: const Text('আমার বর্তমান অবস্থান ব্যবহার করুন'),
+                    ),
+                  ),
+                  if (_s.place == 'gps')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('অবস্থান: ${bn(_s.gpsLat.toStringAsFixed(3))}, ${bn(_s.gpsLng.toStringAsFixed(3))}',
+                          style: const TextStyle(color: kMuted, fontSize: 13)),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              SectionCard(
                 title: 'পানি ও হিজরি তারিখ',
                 icon: Icons.tune,
                 color: kGold,
@@ -145,10 +213,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   const Divider(height: 22),
                   Row(children: [
                     const Expanded(child: Text('হিজরি তারিখ সমন্বয় (দিন)', style: TextStyle(fontSize: 15))),
-                    _stepper(_s.hijriAdjust, -3, 3, (v) => _change(() => _s.hijriAdjust = v), signed: true),
+                    _stepper(_s.hijriOffset, -3, 3, (v) {
+                      _change(() => _s.hijriOffset = v);
+                      _previewHijri();
+                    }, signed: true),
                   ]),
                   const SizedBox(height: 4),
-                  Text('আজ দেখাচ্ছে: ${bnHijri(today, adjust: _s.hijriAdjust)}। আপনার এলাকার চাঁদ দেখার সাথে না মিললে এখান থেকে ঠিক করুন।',
+                  Text('আজ দেখাচ্ছে: ${_hijriPreview ?? '...'}। বাংলাদেশে সাধারণত সৌদি আরবের এক দিন পরে মাস শুরু হয়, তাই -১ দেওয়া আছে। '
+                      'চাঁদ দেখা কমিটির ঘোষণার সাথে না মিললে এখান থেকে ঠিক করুন।',
                       style: const TextStyle(color: kMuted, fontSize: 13.5)),
                 ]),
               ),
