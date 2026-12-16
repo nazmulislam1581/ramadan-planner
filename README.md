@@ -1,6 +1,6 @@
 # প্রোডাক্টিভ রমাদান প্ল্যানার (Web App)
 
-প্রোডাক্টিভ রমাদান প্ল্যানারের অনলাইন সংস্করণ। **Flutter Web + Firebase** দিয়ে বানানো, আর Firebase-এর **ফ্রি (Spark) প্ল্যানেই** চলে।
+প্রোডাক্টিভ রমাদান প্ল্যানারের অনলাইন সংস্করণ। অ্যাপটা **Flutter Web** দিয়ে বানানো। সার্ভারের কাজ করে একটা ছোট **PHP API**, আর ডেটা থাকে cPanel-এর **MySQL ডেটাবেসে**। তাই সাধারণ cPanel শেয়ার্ড হোস্টিংয়েই পুরোটা চলে (naaj.com.bd/ramadan)। বাইরের কোনো সার্ভিস (Firebase ইত্যাদি) লাগে না।
 
 - যে কেউ **ইমেইল দিয়ে অ্যাকাউন্ট খুলে** নিজের প্ল্যানার ব্যবহার করতে পারবে। প্রত্যেকের ডেটা আলাদা থাকে, একজন আরেকজনেরটা দেখতে পারে না।
 - **আজ:** দিনের আয়াত, দোয়া আর হাদিস দেখা যায়। পাশাপাশি রোজা, চ্যালেঞ্জ, সালাত (ফরজ/সুন্নাত/জামাত), নফল, কুরআন তিলাওয়াত, ১২টি আমল আর কৃতজ্ঞতার নোট পূরণ করা যায়। সবকিছু নিজে থেকেই সংরক্ষণ হয়।
@@ -11,60 +11,74 @@
 
 ---
 
-## ১. Firebase সেটআপ (একবারই করতে হবে)
+## ১. cPanel এ ডেটাবেস খোলা (একবারই)
 
-1. <https://console.firebase.google.com> এ গিয়ে **Add project** চাপুন। নাম দিন `ramadan-planner`। Analytics লাগবে না।
-2. **Build > Authentication > Get started > Sign-in method** এ গিয়ে **Email/Password** চালু করুন।
-3. **Build > Firestore Database > Create database** এ যান। Location দিন `asia-south1`, আর **production mode** বেছে নিন।
-4. **Firestore > Rules** ট্যাবে এই repo-র [`firestore.rules`](firestore.rules) ফাইলের পুরো লেখা পেস্ট করে **Publish** চাপুন।
-5. **Project settings > Your apps > Web (`</>`)** এ গিয়ে একটা web app রেজিস্টার করুন। যে `firebaseConfig` দেখাবে, তার মানগুলো [`lib/firebase_options.dart`](lib/firebase_options.dart) ফাইলে বসান।
-6. **Authentication > Settings > Authorized domains** এ **`naaj.com.bd`** যোগ করুন। এটা না করলে সাইটে লগইন কাজ করবে না।
+1. cPanel > **MySQL® Databases** খুলুন।
+2. **Create New Database:** নাম দিন `ramadan`। cPanel নিজে থেকে সামনে আপনার ইউজারনেম বসিয়ে দেবে, যেমন `naaj_ramadan`।
+3. **MySQL Users > Add New User:** একটা ইউজার খুলুন, যেমন `rpuser` (পুরো নাম হবে `naaj_rpuser`)। **Password Generator** দিয়ে শক্ত পাসওয়ার্ড বানিয়ে কোথাও লিখে রাখুন।
+4. **Add User To Database:** ইউজার আর ডেটাবেস বেছে **Add** চাপুন, তারপর **ALL PRIVILEGES** দিয়ে **Make Changes** চাপুন।
 
-## ২. অনলাইনে চালু করা
+## ২. ফাইল আপলোড
 
-### GitHub Pages (চালু আছে)
-`main` ব্রাঞ্চে push করলেই অ্যাপ বিল্ড হয়ে প্রকাশ হয়: <https://nazmulislam1581.github.io/ramadan-planner/>
-(একবারের সেটআপ: repo Settings > Pages > Source = **GitHub Actions**। Firebase এর Authorized domains এ `nazmulislam1581.github.io` যোগ করা আছে।)
+`main` ব্রাঞ্চে push করলেই GitHub Actions অ্যাপ বিল্ড ও টেস্ট করে। তারপর cPanel-এর জন্য একটা zip বানায়: অ্যাপ আর `api/` ফোল্ডার একসাথে।
 
-### ঐচ্ছিক: naaj.com.bd/ramadan এ চালু করা (cPanel)
+### হাতে করে (সবচেয়ে সহজ)
+1. zip ডাউনলোড করুন: <https://github.com/nazmulislam1581/ramadan-planner/releases/download/cpanel-latest/ramadan-cpanel.zip>
+2. cPanel **File Manager** এ `public_html` এর ভেতরে `ramadan` নামে ফোল্ডার খুলুন (আগে না থাকলে)।
+3. `ramadan` ফোল্ডারে zip আপলোড করুন, তারপর zip এর উপর ডান-ক্লিক করে **Extract** করুন। এরপর zip ফাইলটা মুছে দিতে পারেন।
+4. লুকানো `.htaccess` ফাইলগুলোও থাকতে হবে। এগুলো দেখতে File Manager এর **Settings** থেকে "Show Hidden Files" চালু করুন।
 
-`main` ব্রাঞ্চে কোড push করলেই GitHub Actions নিজে থেকে অ্যাপ বিল্ড ও টেস্ট করে। অ্যাপটা `/ramadan/` ঠিকানার জন্য বিল্ড হয়।
+পরে অ্যাপ আপডেট হলে একই কাজ আবার করবেন। Extract করার সময় পুরোনো ফাইলের উপর লেখা হবে, কিন্তু `api/config.php` (ডেটাবেসের তথ্য) zip এ থাকে না, তাই সেটা ঠিক থাকবে।
 
-### অটোমেটিক (FTP দিয়ে)
-1. cPanel-এর **FTP Accounts** থেকে একটা FTP অ্যাকাউন্ট নিন বা নতুন খুলুন।
-2. GitHub repo-তে যান: **Settings > Secrets and variables > Actions > Secrets**। সেখানে এই তিনটি secret যোগ করুন:
-   - `FTP_SERVER`: যেমন `ftp.naaj.com.bd`
-   - `FTP_USERNAME`: FTP ইউজারনেম
-   - `FTP_PASSWORD`: FTP পাসওয়ার্ড
-3. কিছু জিনিস দরকার হলে **Variables** ট্যাবে বদলানো যায়:
-   - `FTP_SERVER_DIR`: ফাইল কোন ফোল্ডারে যাবে। ডিফল্ট `public_html/ramadan/`। FTP অ্যাকাউন্টটা যদি সরাসরি `public_html`-এর ভেতরে খোলে, তাহলে এখানে `ramadan/` দিন।
+### অটোমেটিক (FTP দিয়ে, ঐচ্ছিক)
+1. cPanel-এর **FTP Accounts** থেকে একটা FTP অ্যাকাউন্ট নিন।
+2. GitHub repo-তে যান: **Settings > Secrets and variables > Actions > Secrets**। সেখানে যোগ করুন `FTP_SERVER` (যেমন `ftp.naaj.com.bd`), `FTP_USERNAME` আর `FTP_PASSWORD`।
+3. **Variables** ট্যাবে দরকার হলে বদলাতে পারবেন:
+   - `FTP_SERVER_DIR`: ফাইল কোন ফোল্ডারে যাবে। ডিফল্ট `public_html/ramadan/`। FTP লগইন যদি সরাসরি `public_html` থেকে শুরু হয়, তাহলে `ramadan/` দিন (এখন এটাই দেওয়া আছে)।
    - `FTP_PROTOCOL`: ডিফল্ট `ftps`। কাজ না করলে `ftp` দিন।
-   - `BASE_HREF`: ডিফল্ট `/ramadan/`। অন্য ঠিকানায় চালাতে চাইলে এটা বদলান।
-4. **Actions > Build and deploy > Run workflow** চাপুন। কাজ শেষ হলে সাইট পাওয়া যাবে: <https://naaj.com.bd/ramadan/>
+   - `BASE_HREF`: ডিফল্ট `/ramadan/`।
+4. এরপর প্রতিবার push করলে সাইট নিজে থেকেই আপডেট হবে। সার্ভারের `api/config.php` কখনো মোছা হয় না।
 
-### হাতে করে
-1. **Actions** এ গিয়ে সর্বশেষ সফল run খুলুন। **Artifacts** থেকে `ramadan-web` zip ডাউনলোড করুন।
-2. cPanel **File Manager** এ `public_html/ramadan` ফোল্ডার খুলে zip আপলোড করুন, তারপর **Extract** করুন।
-   `.htaccess` ফাইলও থাকতে হবে। এটা দেখতে File Manager-এর Settings থেকে "Show Hidden Files" চালু করুন।
+## ৩. ডেটাবেস সেটআপ পাতা (একবারই)
 
-## ৩. ডেটা কোথায় থাকে (Firestore)
+ফাইল আপলোডের পর ব্রাউজারে খুলুন: <https://naaj.com.bd/ramadan/api/install.php>
 
-```
-users/{uid}               নাম, ইমেইল, প্রথম রোজার তারিখ
-users/{uid}/days/01..30   প্রতিদিনের পাতা (সালাত, নফল, কুরআন, আমল, রোজা, চ্যালেঞ্জ, নোট)
-users/{uid}/meta/goals    লক্ষ্য, পারা খতম, দোয়ার তালিকা, রমাদান শেষের অংশ
-```
-`firestore.rules` অনুযায়ী প্রত্যেক ইউজার শুধু নিজের `users/{uid}` পড়তে ও লিখতে পারে।
+১ নম্বর ধাপের ডেটাবেসের নাম, ইউজার আর পাসওয়ার্ড দিয়ে **সেটআপ করুন** চাপুন। পাতাটি তখন যা করবে:
+- ডেটাবেসে সংযোগ পরীক্ষা করবে
+- টেবিলগুলো তৈরি করবে
+- তথ্যগুলো সার্ভারে `api/config.php` ফাইলে রেখে দেবে, যেটা ব্রাউজার থেকে খোলা যায় না
+
+একবার সেটআপ হয়ে গেলে এই পাতা আর কিছু বদলাতে পারে না। আবার সেটআপ করতে চাইলে File Manager থেকে `api/config.php` মুছে পাতাটি আবার খুলুন। এতে ডেটাবেসের ডেটা মোছে না।
+
+এরপর <https://naaj.com.bd/ramadan/> খুলে অ্যাকাউন্ট খুলুন।
+
+## ৪. GitHub Pages সংস্করণ
+
+<https://nazmulislam1581.github.io/ramadan-planner/> ঠিকানায়ও অ্যাপটা চলে। এটাও naaj.com.bd এর একই API আর ডেটাবেস ব্যবহার করে, তাই অ্যাকাউন্ট আর ডেটা দুই জায়গাতেই এক।
+
+## ৫. ডেটা কোথায় থাকে (MySQL)
+
+| টেবিল | কী থাকে |
+|---|---|
+| `rp_users` | নাম, ইমেইল, পাসওয়ার্ডের hash (আসল পাসওয়ার্ড কোথাও রাখা হয় না), প্রথম রোজার তারিখ |
+| `rp_days` | প্রতিদিনের পাতা (১-৩০), JSON আকারে |
+| `rp_goals` | লক্ষ্য, পারা খতম, দোয়ার তালিকা, রমাদান শেষের অংশ |
+| `rp_tokens` | লগইন সেশন (hash আকারে, ১৮০ দিন মেয়াদ) |
+| `rp_resets` | পাসওয়ার্ড রিসেট লিংক (১ ঘণ্টা মেয়াদ) |
+| `rp_attempts` | বারবার ভুল পাসওয়ার্ড ঠেকানোর হিসাব |
+
+API (`api/index.php?action=...`) প্রতিটি অনুরোধে লগইন টোকেন যাচাই করে। তাই প্রত্যেক ইউজার শুধু নিজের ডেটা পড়তে ও লিখতে পারে। পাসওয়ার্ড ভুলে গেলে PHP `mail()` দিয়ে রিসেট লিংক যায়।
 
 প্রতিদিনের আয়াত, দোয়া, হাদিস আর চ্যালেঞ্জ রাখা আছে [`assets/content.json`](assets/content.json) ফাইলে।
 
-## ৪. নিজের কম্পিউটারে চালানো
+## ৬. নিজের কম্পিউটারে চালানো
 
 ```
 flutter pub get
-flutter run -d chrome
+flutter run -d chrome --dart-define=API_BASE=https://naaj.com.bd/ramadan/api/index.php
 flutter test
 ```
+(লোকাল কম্পিউটার থেকে API ব্যবহার করতে চাইলে `api/lib.php` এর `ALLOWED_ORIGINS` এ নিজের লোকাল ঠিকানা যোগ করতে হবে।)
 
 ## ফন্ট
 

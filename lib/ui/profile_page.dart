@@ -1,7 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../db.dart';
+import '../api.dart';
 import '../models.dart';
 import 'calendar_page.dart' show bnDate;
 import 'theme.dart';
@@ -45,6 +44,8 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       await f();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok)));
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('সংরক্ষণ হয়নি: ${e.message}')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('সংরক্ষণ হয়নি। ইন্টারনেট সংযোগ দেখুন।')));
     } finally {
@@ -55,7 +56,6 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final p = widget.profile;
-    final user = FirebaseAuth.instance.currentUser;
     final start = p.startDate;
     return Scaffold(
       appBar: AppBar(title: const Text('প্রোফাইল')),
@@ -79,7 +79,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text('ইমেইল: ${user?.email ?? p.email}', style: const TextStyle(color: kMuted)),
+                  Text('ইমেইল: ${p.email}', style: const TextStyle(color: kMuted)),
                 ]),
               ),
               const SizedBox(height: 12),
@@ -111,11 +111,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 title: 'আপনার ডেটা',
                 icon: Icons.lock_outline,
                 color: kGreen2,
-                child: Text('আপনার প্ল্যানারের সব তথ্য শুধু আপনার অ্যাকাউন্টে থাকে। অন্য কোনো ইউজার এটি দেখতে পারে না।'),
+                child: Text('আপনার প্ল্যানারের সব তথ্য naaj.com.bd সার্ভারে শুধু আপনার অ্যাকাউন্টে থাকে। অন্য কোনো ইউজার এটি দেখতে পারে না।'),
               ),
               const SizedBox(height: 18),
               OutlinedButton.icon(
-                onPressed: () => FirebaseAuth.instance.signOut(),
+                onPressed: () => Auth.instance.signOut(),
                 icon: const Icon(Icons.logout),
                 label: const Text('লগআউট'),
               ),

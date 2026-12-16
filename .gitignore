@@ -12,9 +12,12 @@ build/
 .metadata
 pubspec.lock
 
-# Firebase
+# Firebase (পুরোনো)
 .firebase/
 .firebaserc
 firebase-debug.log
 firestore-debug.log
 *.log
+
+# সার্ভারে সেটআপ পাতা থেকে তৈরি হয়, repo তে রাখা যাবে না
+api/config.php

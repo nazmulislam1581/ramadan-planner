@@ -41,6 +41,16 @@ jobs:
           run 3-test flutter test --reporter expanded
           # GitHub Pages: https://<user>.github.io/<repo>/
           run 4-build-web flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+          # cPanel (naaj.com.bd/ramadan/): অ্যাপ + api/ ফোল্ডার একসাথে, zip করে
+          for f in api/*.php; do php -l "$f"; done > ci-logs/5-php-lint.txt 2>&1 && echo "PASS 5-php-lint" >> ci-logs/summary.txt || { echo "FAIL 5-php-lint" >> ci-logs/summary.txt; status=1; }
+          run 6-build-cpanel flutter build web --release --base-href "${{ vars.BASE_HREF || '/ramadan/' }}" --output build/web-cpanel
+          if [ -d build/web-cpanel ]; then
+            cp web/.htaccess build/web-cpanel/.htaccess
+            mkdir -p build/web-cpanel/api
+            cp api/index.php api/lib.php api/install.php api/.htaccess build/web-cpanel/api/
+            (cd build/web-cpanel && zip -qr ../ramadan-cpanel.zip .)
+            unzip -l build/ramadan-cpanel.zip > ci-logs/7-zip-contents.txt
+          fi
           echo "commit ${GITHUB_SHA}" >> ci-logs/summary.txt
           cat ci-logs/summary.txt
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -67,12 +77,19 @@ jobs:
         with:
           path: build/web
 
-      # ঐচ্ছিক: cPanel (যেমন naaj.com.bd/ramadan) এ পাঠাতে চাইলে repo Settings > Secrets এ
-      # FTP_SERVER, FTP_USERNAME, FTP_PASSWORD বসান। তখন /ramadan/ ঠিকানার জন্য আলাদা বিল্ড হয়ে FTP তে যাবে।
-      - name: Build for cPanel
-        if: env.HAS_FTP == 'true'
-        run: flutter build web --release --base-href "${{ vars.BASE_HREF || '/ramadan/' }}" --output build/web-cpanel
+      # cPanel এ হাতে আপলোডের জন্য zip: Releases > cpanel-latest
+      - name: Publish cPanel zip (release cpanel-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete cpanel-latest --yes --cleanup-tag || true
+          gh release create cpanel-latest build/ramadan-cpanel.zip \
+            --title "cPanel আপলোডের ফাইল (সর্বশেষ)" \
+            --notes "naaj.com.bd/ramadan এর জন্য। cPanel File Manager এ public_html/ramadan ফোল্ডারে আপলোড করে Extract করুন। প্রথমবার api/install.php খুলে ডেটাবেস সেটআপ করুন। commit ${GITHUB_SHA}" \
+            --target "${GITHUB_SHA}"
 
+      # ঐচ্ছিক: স্বয়ংক্রিয় আপলোড। repo Settings > Secrets এ FTP_SERVER, FTP_USERNAME, FTP_PASSWORD বসালে
+      # প্রতিবার push এর পর build/web-cpanel FTP দিয়ে সার্ভারে যাবে। সার্ভারের api/config.php কখনো মোছা বা বদলানো হয় না।
       - name: Deploy to cPanel via FTP
         if: env.HAS_FTP == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -83,6 +100,10 @@ jobs:
           protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
           local-dir: build/web-cpanel/
           server-dir: ${{ vars.FTP_SERVER_DIR || 'public_html/ramadan/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/api/config.php
 
   # GitHub Pages এ প্রকাশ: https://nazmulislam1581.github.io/ramadan-planner/
   pages:

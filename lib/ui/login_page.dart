@@ -1,7 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../db.dart';
+import '../api.dart';
 import 'theme.dart';
 
 class LoginPage extends StatefulWidget {
@@ -29,36 +28,22 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  String _msg(FirebaseAuthException e) => switch (e.code) {
-        'invalid-email' => 'ইমেইল ঠিকানাটি সঠিক নয়।',
-        'user-disabled' => 'এই অ্যাকাউন্টটি বন্ধ করা আছে।',
-        'user-not-found' || 'wrong-password' || 'invalid-credential' => 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।',
-        'email-already-in-use' => 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করুন।',
-        'weak-password' => 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।',
-        'too-many-requests' => 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
-        'network-request-failed' => 'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।',
-        _ => 'সমস্যা হয়েছে (${e.code})। আবার চেষ্টা করুন।',
-      };
-
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
       _error = null;
     });
-    final auth = FirebaseAuth.instance;
     try {
       if (_register) {
-        final cred = await auth.createUserWithEmailAndPassword(email: _email.text.trim(), password: _pass.text);
-        await cred.user?.updateDisplayName(_name.text.trim());
-        await Db.createProfile(_name.text.trim(), _email.text.trim());
+        await Auth.instance.register(_name.text.trim(), _email.text.trim(), _pass.text);
       } else {
-        await auth.signInWithEmailAndPassword(email: _email.text.trim(), password: _pass.text);
+        await Auth.instance.login(_email.text.trim(), _pass.text);
       }
-    } on FirebaseAuthException catch (e) {
-      setState(() => _error = _msg(e));
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'সমস্যা হয়েছে: $e');
+      if (mounted) setState(() => _error = 'সমস্যা হয়েছে: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -70,13 +55,18 @@ class _LoginPageState extends State<LoginPage> {
       setState(() => _error = 'পাসওয়ার্ড রিসেট করতে আগে উপরে আপনার ইমেইল লিখুন।');
       return;
     }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      final msg = await Auth.instance.requestReset(email);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$email ঠিকানায় পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে। Spam ফোল্ডারও দেখুন।')));
-    } on FirebaseAuthException catch (e) {
-      setState(() => _error = _msg(e));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 

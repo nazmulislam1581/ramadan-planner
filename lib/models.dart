@@ -1,7 +1,7 @@
-/// Firestore এ যেভাবে ডেটা থাকে:
-///   users/{uid}               -> UserProfile
-///   users/{uid}/days/{01..30} -> DayEntry
-///   users/{uid}/meta/goals    -> Goals
+/// সার্ভারের MySQL ডেটাবেসে যেভাবে ডেটা থাকে (api/ ফোল্ডার দেখুন):
+///   rp_users           -> UserProfile
+///   rp_days (১-৩০ দিন)  -> DayEntry (JSON আকারে)
+///   rp_goals           -> Goals (JSON আকারে)
 
 const prayers = ['fajr', 'zuhr', 'asr', 'maghrib', 'isha'];
 const prayerNames = {'fajr': 'ফজর', 'zuhr': 'যোহর', 'asr': 'আসর', 'maghrib': 'মাগরিব', 'isha': 'ইশা'};
