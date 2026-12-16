@@ -1,0 +1,12 @@
+# cPanel (Apache): অ্যাপ আপডেট করলে ইউজাররা যেন সাথে সাথে নতুন সংস্করণ পান
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|main\.dart\.js|version\.json|manifest\.json)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+</IfModule>
+
+# .git ফোল্ডার (cPanel Git Version Control) বাইরে থেকে খোলা যাবে না
+RedirectMatch 404 /\.git
