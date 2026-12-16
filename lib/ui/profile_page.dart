@@ -111,7 +111,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 title: 'আপনার ডেটা',
                 icon: Icons.lock_outline,
                 color: kGreen2,
-                child: Text('আপনার প্ল্যানারের সব তথ্য naaj.com.bd সার্ভারে শুধু আপনার অ্যাকাউন্টে থাকে। অন্য কোনো ইউজার এটি দেখতে পারে না।'),
+                child: Text('আপনার প্ল্যানারের সব তথ্য সার্ভারে শুধু আপনার অ্যাকাউন্টে থাকে। অন্য কোনো ইউজার এটি দেখতে পারে না।'),
               ),
               const SizedBox(height: 18),
               OutlinedButton.icon(

@@ -23,7 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $pass = (string)($_POST['pass'] ?? '');
     $vals = ['name' => $name, 'user' => $user];
     if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $name) || !preg_match('/^[A-Za-z0-9_]{1,64}$/', $user)) {
-        $error = 'ডেটাবেস ও ইউজারের নামে শুধু ইংরেজি অক্ষর, সংখ্যা আর _ থাকতে পারে (যেমন naaj_ramadan)।';
+        $error = 'ডেটাবেস ও ইউজারের নামে শুধু ইংরেজি অক্ষর, সংখ্যা আর _ থাকতে পারে (যেমন cpanelইউজার_ramadan)।';
     } else {
         try {
             // নিরাপত্তার জন্য শুধু এই সার্ভারের নিজের MySQL (localhost) ব্যবহার করা যায়
@@ -48,7 +48,7 @@ html_page('রমাদান প্ল্যানার সেটআপ', '<h1
     . '<p>cPanel &gt; MySQL Databases এ যে ডেটাবেস আর ইউজার খুলেছেন, তার তথ্য দিন। পুরো নাম দিন (সাধারণত cPanel ইউজারনেম_ দিয়ে শুরু হয়)।</p>'
     . ($error ? '<p class="err">' . $h($error) . '</p>' : '')
     . '<form method="post">'
-    . '<label for="name">ডেটাবেসের নাম</label><input id="name" name="name" required value="' . $h($vals['name']) . '" placeholder="naaj_ramadan" autocomplete="off">'
-    . '<label for="user">ডেটাবেস ইউজার</label><input id="user" name="user" required value="' . $h($vals['user']) . '" placeholder="naaj_rpuser" autocomplete="off">'
+    . '<label for="name">ডেটাবেসের নাম</label><input id="name" name="name" required value="' . $h($vals['name']) . '" placeholder="cpaneluser_ramadan" autocomplete="off">'
+    . '<label for="user">ডেটাবেস ইউজার</label><input id="user" name="user" required value="' . $h($vals['user']) . '" placeholder="cpaneluser_rpuser" autocomplete="off">'
     . '<label for="pass">ডেটাবেস ইউজারের পাসওয়ার্ড</label><input id="pass" name="pass" type="password" required autocomplete="new-password">'
     . '<button type="submit">সেটআপ করুন</button></form>');

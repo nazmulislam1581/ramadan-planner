@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 // যে ঠিকানাগুলো থেকে অ্যাপ এই API ব্যবহার করতে পারবে
 const ALLOWED_ORIGINS = [
+    'https://batscompany.com',
+    'https://www.batscompany.com',
     'https://naaj.com.bd',
     'https://www.naaj.com.bd',
     'https://nazmulislam1581.github.io',

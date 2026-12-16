@@ -218,9 +218,9 @@ function goals_save(): void
 
 function reset_link_base(): string
 {
-    $host = (string)($_SERVER['HTTP_HOST'] ?? 'naaj.com.bd');
+    $host = (string)($_SERVER['HTTP_HOST'] ?? 'batscompany.com');
     if (!preg_match('/^[A-Za-z0-9.\-]+(:\d+)?$/', $host)) {
-        $host = 'naaj.com.bd';
+        $host = 'batscompany.com';
     }
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     $dir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/api/index.php'))), '/');

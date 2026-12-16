@@ -1,6 +1,6 @@
 # প্রোডাক্টিভ রমাদান প্ল্যানার (Web App)
 
-প্রোডাক্টিভ রমাদান প্ল্যানারের অনলাইন সংস্করণ। অ্যাপটা **Flutter Web** দিয়ে বানানো। সার্ভারের কাজ করে একটা ছোট **PHP API**, আর ডেটা থাকে cPanel-এর **MySQL ডেটাবেসে**। তাই সাধারণ cPanel শেয়ার্ড হোস্টিংয়েই পুরোটা চলে (naaj.com.bd/ramadan)। বাইরের কোনো সার্ভিস (Firebase ইত্যাদি) লাগে না।
+প্রোডাক্টিভ রমাদান প্ল্যানারের অনলাইন সংস্করণ। অ্যাপটা **Flutter Web** দিয়ে বানানো। সার্ভারের কাজ করে একটা ছোট **PHP API**, আর ডেটা থাকে cPanel-এর **MySQL ডেটাবেসে**। তাই সাধারণ cPanel শেয়ার্ড হোস্টিংয়েই পুরোটা চলে (batscompany.com/ramadan)। বাইরের কোনো সার্ভিস (Firebase ইত্যাদি) লাগে না।
 
 - যে কেউ **ইমেইল দিয়ে অ্যাকাউন্ট খুলে** নিজের প্ল্যানার ব্যবহার করতে পারবে। প্রত্যেকের ডেটা আলাদা থাকে, একজন আরেকজনেরটা দেখতে পারে না।
 - **আজ:** দিনের আয়াত, দোয়া আর হাদিস দেখা যায়। পাশাপাশি রোজা, চ্যালেঞ্জ, সালাত (ফরজ/সুন্নাত/জামাত), নফল, কুরআন তিলাওয়াত, ১২টি আমল আর কৃতজ্ঞতার নোট পূরণ করা যায়। সবকিছু নিজে থেকেই সংরক্ষণ হয়।
@@ -14,8 +14,8 @@
 ## ১. cPanel এ ডেটাবেস খোলা (একবারই)
 
 1. cPanel > **MySQL® Databases** খুলুন।
-2. **Create New Database:** নাম দিন `ramadan`। cPanel নিজে থেকে সামনে আপনার ইউজারনেম বসিয়ে দেবে, যেমন `naaj_ramadan`।
-3. **MySQL Users > Add New User:** একটা ইউজার খুলুন, যেমন `rpuser` (পুরো নাম হবে `naaj_rpuser`)। **Password Generator** দিয়ে শক্ত পাসওয়ার্ড বানিয়ে কোথাও লিখে রাখুন।
+2. **Create New Database:** নাম দিন `ramadan`। cPanel নিজে থেকে সামনে আপনার ইউজারনেম বসিয়ে দেবে, যেমন `batscomp_ramadan`।
+3. **MySQL Users > Add New User:** একটা ইউজার খুলুন, যেমন `rpuser` (পুরো নাম হবে `batscomp_rpuser`)। **Password Generator** দিয়ে শক্ত পাসওয়ার্ড বানিয়ে কোথাও লিখে রাখুন।
 4. **Add User To Database:** ইউজার আর ডেটাবেস বেছে **Add** চাপুন, তারপর **ALL PRIVILEGES** দিয়ে **Make Changes** চাপুন।
 
 ## ২. ফাইল আপলোড
@@ -31,17 +31,17 @@
 পরে অ্যাপ আপডেট হলে একই কাজ আবার করবেন। Extract করার সময় পুরোনো ফাইলের উপর লেখা হবে, কিন্তু `api/config.php` (ডেটাবেসের তথ্য) zip এ থাকে না, তাই সেটা ঠিক থাকবে।
 
 ### অটোমেটিক (FTP দিয়ে, ঐচ্ছিক)
-1. cPanel-এর **FTP Accounts** থেকে একটা FTP অ্যাকাউন্ট নিন।
-2. GitHub repo-তে যান: **Settings > Secrets and variables > Actions > Secrets**। সেখানে যোগ করুন `FTP_SERVER` (যেমন `ftp.naaj.com.bd`), `FTP_USERNAME` আর `FTP_PASSWORD`।
+1. cPanel-এর **FTP Accounts** এ `ramadan@batscompany.com` অ্যাকাউন্ট আছে (Path: `public_html/ramadan`)।
+2. GitHub repo-তে যান: **Settings > Secrets and variables > Actions > Secrets**। `FTP_SERVER` (`ftp.batscompany.com`) আর `FTP_USERNAME` (`ramadan@batscompany.com`) দেওয়া আছে। শুধু `FTP_PASSWORD` যোগ করতে হবে।
 3. **Variables** ট্যাবে দরকার হলে বদলাতে পারবেন:
-   - `FTP_SERVER_DIR`: ফাইল কোন ফোল্ডারে যাবে। ডিফল্ট `public_html/ramadan/`। FTP লগইন যদি সরাসরি `public_html` থেকে শুরু হয়, তাহলে `ramadan/` দিন (এখন এটাই দেওয়া আছে)।
+   - `FTP_SERVER_DIR`: FTP লগইনের পর ফাইল কোন ফোল্ডারে যাবে। `ramadan@batscompany.com` অ্যাকাউন্টের ফোল্ডার নিজেই `public_html/ramadan`, তাই এখানে `./` দেওয়া আছে।
    - `FTP_PROTOCOL`: ডিফল্ট `ftps`। কাজ না করলে `ftp` দিন।
    - `BASE_HREF`: ডিফল্ট `/ramadan/`।
 4. এরপর প্রতিবার push করলে সাইট নিজে থেকেই আপডেট হবে। সার্ভারের `api/config.php` কখনো মোছা হয় না।
 
 ## ৩. ডেটাবেস সেটআপ পাতা (একবারই)
 
-ফাইল আপলোডের পর ব্রাউজারে খুলুন: <https://naaj.com.bd/ramadan/api/install.php>
+ফাইল আপলোডের পর ব্রাউজারে খুলুন: <https://batscompany.com/ramadan/api/install.php>
 
 ১ নম্বর ধাপের ডেটাবেসের নাম, ইউজার আর পাসওয়ার্ড দিয়ে **সেটআপ করুন** চাপুন। পাতাটি তখন যা করবে:
 - ডেটাবেসে সংযোগ পরীক্ষা করবে
@@ -50,11 +50,11 @@
 
 একবার সেটআপ হয়ে গেলে এই পাতা আর কিছু বদলাতে পারে না। আবার সেটআপ করতে চাইলে File Manager থেকে `api/config.php` মুছে পাতাটি আবার খুলুন। এতে ডেটাবেসের ডেটা মোছে না।
 
-এরপর <https://naaj.com.bd/ramadan/> খুলে অ্যাকাউন্ট খুলুন।
+এরপর <https://batscompany.com/ramadan/> খুলে অ্যাকাউন্ট খুলুন।
 
 ## ৪. GitHub Pages সংস্করণ
 
-<https://nazmulislam1581.github.io/ramadan-planner/> ঠিকানায়ও অ্যাপটা চলে। এটাও naaj.com.bd এর একই API আর ডেটাবেস ব্যবহার করে, তাই অ্যাকাউন্ট আর ডেটা দুই জায়গাতেই এক।
+<https://nazmulislam1581.github.io/ramadan-planner/> ঠিকানায়ও অ্যাপটা চলে। এটাও batscompany.com এর একই API আর ডেটাবেস ব্যবহার করে, তাই অ্যাকাউন্ট আর ডেটা দুই জায়গাতেই এক।
 
 ## ৫. ডেটা কোথায় থাকে (MySQL)
 
@@ -75,7 +75,7 @@ API (`api/index.php?action=...`) প্রতিটি অনুরোধে ল
 
 ```
 flutter pub get
-flutter run -d chrome --dart-define=API_BASE=https://naaj.com.bd/ramadan/api/index.php
+flutter run -d chrome --dart-define=API_BASE=https://batscompany.com/ramadan/api/index.php
 flutter test
 ```
 (লোকাল কম্পিউটার থেকে API ব্যবহার করতে চাইলে `api/lib.php` এর `ALLOWED_ORIGINS` এ নিজের লোকাল ঠিকানা যোগ করতে হবে।)

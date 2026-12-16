@@ -18,16 +18,15 @@ class ApiException implements Exception {
 
 /// API এর ঠিকানা।
 /// - build এর সময় `--dart-define=API_BASE=...` দিলে সেটিই ব্যবহার হয়।
-/// - অ্যাপ যদি naaj.com.bd তে চলে, তাহলে একই ফোল্ডারের `api/index.php`।
-/// - অন্য জায়গায় (যেমন GitHub Pages) চললে naaj.com.bd/ramadan এর API।
+/// - GitHub Pages বা নিজের কম্পিউটারে চললে batscompany.com/ramadan এর API।
+/// - নিজের সার্ভারে (যেমন batscompany.com/ramadan) চললে একই ফোল্ডারের `api/index.php`।
 Uri _apiUri() {
   const fromBuild = String.fromEnvironment('API_BASE');
   if (fromBuild.isNotEmpty) return Uri.parse(fromBuild);
   final here = Uri.base;
-  if (here.host.endsWith('naaj.com.bd')) {
-    return here.removeFragment().replace(query: '').resolve('api/index.php');
-  }
-  return Uri.parse('https://naaj.com.bd/ramadan/api/index.php');
+  final elsewhere = here.host.endsWith('github.io') || here.host == 'localhost' || here.host == '127.0.0.1' || !here.scheme.startsWith('http');
+  if (elsewhere) return Uri.parse('https://batscompany.com/ramadan/api/index.php');
+  return here.removeFragment().replace(query: '').resolve('api/index.php');
 }
 
 class Api {
